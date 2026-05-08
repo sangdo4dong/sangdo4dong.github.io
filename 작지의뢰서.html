@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>작지 의뢰서 대시보드</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:     #0b0d11;
+  --bg2:    #12151b;
+  --bg3:    #1a1e27;
+  --bg4:    #222736;
+  --line:   rgba(255,255,255,0.07);
+  --line2:  rgba(255,255,255,0.13);
+  --text:   #e8eaf2;
+  --text2:  #7c8098;
+  --text3:  #454860;
+  --accent: #4f8ef7;
+  --ac2:    #2d5fd4;
+  --green:  #34c789;
+  --red:    #f05a5a;
+  --amber:  #f5a623;
+  --purple: #9b6ef7;
+  --teal:   #2ec4b6;
+  --font:   'IBM Plex Sans KR', sans-serif;
+  --mono:   'IBM Plex Mono', monospace;
+  --r:      10px;
+  --rsm:    6px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;font-family:var(--font);background:var(--bg);color:var(--text);font-size:13px;}
+
+/* LAYOUT */
+.shell{display:flex;height:100vh;overflow:hidden;}
+.sidebar{width:216px;flex-shrink:0;background:var(--bg2);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden;}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.topbar{height:52px;flex-shrink:0;background:var(--bg2);border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 1.25rem;gap:10px;}
+.content{flex:1;overflow-y:auto;padding:1.25rem;}
+
+/* SIDEBAR */
+.sb-logo{padding:1.1rem 1rem 0.9rem;border-bottom:1px solid var(--line);flex-shrink:0;}
+.sb-logo-title{font-size:0.92rem;font-weight:700;color:var(--accent);}
+.sb-logo-sub{font-size:0.68rem;color:var(--text3);font-family:var(--mono);margin-top:2px;}
+.sb-sec{padding:0.55rem 0.8rem 0.25rem;font-size:0.63rem;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;flex-shrink:0;}
+.sb-list{flex:1;overflow-y:auto;}
+.sb-item{display:flex;align-items:center;gap:7px;padding:0.42rem 1rem;cursor:pointer;color:var(--text2);font-size:0.81rem;border-left:2px solid transparent;transition:all .12s;user-select:none;}
+.sb-item:hover{color:var(--text);background:var(--bg3);}
+.sb-item.active{color:var(--accent);border-left-color:var(--accent);background:rgba(79,142,247,.07);font-weight:500;}
+.sb-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.sb-cnt{margin-left:auto;font-family:var(--mono);font-size:.7rem;background:var(--bg4);padding:1px 6px;border-radius:10px;color:var(--text3);}
+.sb-edit-btn{opacity:0;background:none;border:none;color:var(--text3);cursor:pointer;font-size:.75rem;padding:2px 4px;border-radius:3px;transition:all .1s;}
+.sb-item:hover .sb-edit-btn{opacity:1;}
+.sb-edit-btn:hover{color:var(--accent);background:rgba(79,142,247,.12);}
+.sb-del-btn{opacity:0;background:none;border:none;color:var(--text3);cursor:pointer;font-size:.78rem;padding:2px 4px;border-radius:3px;transition:all .1s;}
+.sb-item:hover .sb-del-btn{opacity:1;}
+.sb-del-btn:hover{color:var(--red);}
+.sb-bottom{padding:.7rem;flex-shrink:0;border-top:1px solid var(--line);}
+
+/* TOPBAR */
+.tb-title{font-weight:600;font-size:.93rem;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tb-badge{font-family:var(--mono);font-size:.73rem;background:var(--bg3);padding:3px 9px;border-radius:20px;color:var(--text2);border:1px solid var(--line2);white-space:nowrap;}
+.sw{position:relative;}
+.sw input{background:var(--bg3);border:1px solid var(--line2);border-radius:var(--rsm);padding:5px 10px 5px 26px;color:var(--text);font-family:var(--font);font-size:.81rem;width:190px;outline:none;}
+.sw input:focus{border-color:var(--accent);}
+.sw-ico{position:absolute;left:8px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:.8rem;pointer-events:none;}
+.btn{background:var(--bg3);border:1px solid var(--line2);border-radius:var(--rsm);color:var(--text);padding:5px 11px;font-size:.81rem;cursor:pointer;font-family:var(--font);transition:all .12s;white-space:nowrap;}
+.btn:hover{background:var(--bg4);}
+.btn-p{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:500;}
+.btn-p:hover{background:var(--ac2);}
+.btn-sm{padding:3px 8px;font-size:.73rem;}
+.btn-danger{border-color:var(--red);color:var(--red);}
+.btn-danger:hover{background:rgba(240,90,90,.1);}
+
+/* KPI */
+.kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:1.1rem;}
+.kpi{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:.9rem 1rem;position:relative;overflow:hidden;}
+.kpi::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.kpi.k-a::after{background:var(--accent);}
+.kpi.k-g::after{background:var(--green);}
+.kpi.k-m::after{background:var(--amber);}
+.kpi.k-r::after{background:var(--red);}
+.kpi.k-p::after{background:var(--purple);}
+.kpi-lbl{font-size:.68rem;color:var(--text2);margin-bottom:5px;text-transform:uppercase;letter-spacing:.06em;}
+.kpi-val{font-size:1.55rem;font-weight:700;font-family:var(--mono);line-height:1;}
+.kpi-sub{font-size:.68rem;color:var(--text3);margin-top:4px;}
+
+/* PROC */
+.proc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:1.1rem;}
+.pc{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:.85rem .95rem;}
+.pc-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;}
+.pc-name{font-size:.73rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;}
+.pc-pct{font-size:.95rem;font-weight:700;font-family:var(--mono);}
+.bar-bg{height:4px;background:var(--bg4);border-radius:2px;overflow:hidden;margin-bottom:5px;}
+.bar-fg{height:4px;border-radius:2px;transition:width .5s ease;}
+.pc-detail{display:flex;gap:8px;font-size:.68rem;color:var(--text3);flex-wrap:wrap;}
+.pd{display:flex;align-items:center;gap:3px;}
+.pdd{width:5px;height:5px;border-radius:50%;}
+
+/* TABLE */
+.tw{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;}
+.tw-head{display:flex;align-items:center;justify-content:space-between;padding:.7rem .95rem;border-bottom:1px solid var(--line);}
+.tw-ttl{font-size:.78rem;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;}
+.tw-acts{display:flex;gap:6px;}
+.frow{display:flex;gap:5px;align-items:center;padding:.55rem .95rem;border-bottom:1px solid var(--line);flex-wrap:wrap;}
+.fc{padding:3px 9px;border-radius:20px;font-size:.7rem;border:1px solid var(--line2);background:transparent;color:var(--text2);cursor:pointer;transition:all .1s;}
+.fc.on,.fc:hover{background:var(--accent);border-color:var(--accent);color:#fff;}
+.tbl{width:100%;border-collapse:collapse;}
+.tbl th{background:var(--bg3);padding:.5rem .7rem;text-align:left;font-size:.66rem;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;border-bottom:1px solid var(--line);white-space:nowrap;}
+.tbl th.c{text-align:center;}
+.tbl td{padding:.5rem .7rem;border-bottom:1px solid var(--line);font-size:.8rem;vertical-align:middle;}
+.tbl tr:last-child td{border-bottom:none;}
+.tbl tr:hover td{background:rgba(255,255,255,.018);}
+.tbl tr.cncl td{opacity:.35;}
+.rn{font-family:var(--mono);font-size:.73rem;color:var(--text2);}
+.iname{max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:help;}
+.qty{font-family:var(--mono);text-align:right;font-weight:500;}
+.nt{font-size:.7rem;color:var(--text3);max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.due{font-family:var(--mono);font-size:.73rem;}
+.st{display:inline-flex;align-items:center;justify-content:center;width:26px;height:21px;border-radius:4px;font-size:.69rem;font-weight:700;font-family:var(--mono);}
+.st-o{background:rgba(52,199,137,.14);color:var(--green);}
+.st-x{background:rgba(240,90,90,.12);color:var(--red);}
+.st-p{background:rgba(245,166,35,.14);color:var(--amber);}
+.st-e{background:var(--bg3);color:var(--text3);}
+.stc{text-align:center;}
+.ra{display:flex;gap:3px;opacity:0;transition:opacity .1s;}
+.tbl tr:hover .ra{opacity:1;}
+.ab{background:none;border:1px solid var(--line2);border-radius:3px;color:var(--text2);cursor:pointer;padding:2px 6px;font-size:.7rem;transition:all .1s;}
+.ab:hover{background:var(--bg3);color:var(--text);}
+.ab.dl:hover{border-color:var(--red);color:var(--red);}
+.empty{text-align:center;padding:2.5rem;color:var(--text3);font-size:.83rem;}
+
+/* MODAL */
+.ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:900;align-items:center;justify-content:center;}
+.ov.open{display:flex;}
+.modal{background:var(--bg2);border:1px solid var(--line2);border-radius:var(--r);padding:1.4rem;width:580px;max-width:95vw;max-height:90vh;overflow-y:auto;box-shadow:0 24px 60px rgba(0,0,0,.6);}
+.modal h3{font-size:.92rem;font-weight:600;margin-bottom:1.1rem;padding-bottom:.75rem;border-bottom:1px solid var(--line);}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+.fc2{display:flex;flex-direction:column;gap:3px;}
+.fc2.full{grid-column:span 2;}
+.fc2 label{font-size:.67rem;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;}
+.fc2 input,.fc2 select,.fc2 textarea{background:var(--bg3);border:1px solid var(--line2);border-radius:var(--rsm);color:var(--text);padding:6px 9px;font-size:.8rem;font-family:var(--font);outline:none;}
+.fc2 input:focus,.fc2 select:focus{border-color:var(--accent);}
+.proc-st-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px;}
+.pst{display:flex;flex-direction:column;gap:3px;align-items:center;}
+.pst label{font-size:.67rem;color:var(--text2);}
+.pst select{width:100%;text-align:center;}
+.pst input{width:100%;text-align:center;display:none;}
+.mf{display:flex;gap:7px;justify-content:flex-end;margin-top:1.1rem;padding-top:.8rem;border-top:1px solid var(--line);}
+
+/* month modal */
+.mth-modal{width:360px;}
+.mf2{display:flex;flex-direction:column;gap:9px;}
+.color-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;}
+.color-opt{width:22px;height:22px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:all .12s;flex-shrink:0;}
+.color-opt.sel{border-color:#fff;transform:scale(1.15);}
+
+/* notif */
+.nw{position:fixed;top:14px;right:14px;z-index:9999;display:flex;flex-direction:column;gap:5px;}
+.notif{background:var(--bg2);border:1px solid var(--line2);border-radius:var(--r);padding:9px 13px;min-width:220px;display:flex;align-items:center;gap:7px;font-size:.8rem;box-shadow:0 8px 24px rgba(0,0,0,.5);animation:sIn .22s ease;}
+.notif.out{animation:sOut .22s ease forwards;}
+@keyframes sIn{from{transform:translateX(110%);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes sOut{from{transform:translateX(0);opacity:1}to{transform:translateX(110%);opacity:0}}
+
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:2px;}
+@media print{.sidebar,.topbar,.ra,.btn,.frow{display:none!important;}.tbl th,.tbl td{border:1px solid #ccc;font-size:11px;padding:3px 5px;}}
+</style>
+</head>
+<body>
+
+<div class="nw" id="nw"></div>
+
+<!-- 항목 추가/수정 모달 -->
+<div class="ov" id="itemModal">
+  <div class="modal">
+    <h3 id="iModalTitle">항목 추가</h3>
+    <input type="hidden" id="iMid"><input type="hidden" id="iIdx">
+    <div class="fg">
+      <div class="fc2"><label>의뢰번호</label><input id="fNo" placeholder="예: 260501-01"></div>
+      <div class="fc2"><label>수량</label><input id="fQty" type="number" min="0" placeholder="0"></div>
+      <div class="fc2 full"><label>품목</label><input id="fItem" placeholder="품목명"></div>
+      <div class="fc2"><label>납기일</label><input id="fDue" placeholder="예: 5/31"></div>
+      <div class="fc2"><label>비고</label><input id="fNote" placeholder="특이사항"></div>
+    </div>
+    <div style="margin-top:11px;">
+      <div style="font-size:.67rem;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:7px;">공정 진행 상태</div>
+      <div class="proc-st-grid">
+        <div class="pst"><label>소재</label>
+          <select id="sSo" onchange="togCustom('So',this.value)"><option value="">미진행</option><option value="O">완료 (O)</option><option value="X">취소 (X)</option><option value="custom">직접입력</option></select>
+          <input id="sSoCu" placeholder="수량">
+        </div>
+        <div class="pst"><label>압입</label>
+          <select id="sAp" onchange="togCustom('Ap',this.value)"><option value="">미진행</option><option value="O">완료 (O)</option><option value="X">취소 (X)</option><option value="custom">직접입력</option></select>
+          <input id="sApCu" placeholder="수량">
+        </div>
+        <div class="pst"><label>조립</label>
+          <select id="sJo" onchange="togCustom('Jo',this.value)"><option value="">미진행</option><option value="O">완료 (O)</option><option value="X">취소 (X)</option><option value="custom">직접입력</option></select>
+          <input id="sJoCu" placeholder="수량">
+        </div>
+        <div class="pst"><label>시험</label>
+          <select id="sSi" onchange="togCustom('Si',this.value)"><option value="">미진행</option><option value="O">완료 (O)</option><option value="X">취소 (X)</option><option value="custom">직접입력</option></select>
+          <input id="sSiCu" placeholder="수량">
+        </div>
+      </div>
+    </div>
+    <div class="mf">
+      <button class="btn" onclick="closeOv('itemModal')">취소</button>
+      <button class="btn btn-p" onclick="saveItem()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 월 추가/수정 모달 -->
+<div class="ov" id="monthModal">
+  <div class="modal mth-modal">
+    <h3 id="mModalTitle">월 시트 추가</h3>
+    <input type="hidden" id="mEditId">
+    <div class="mf2">
+      <div class="fc2"><label>시트 이름</label><input id="mName" placeholder="예: 26.6월"></div>
+      <div class="fc2">
+        <label>색상</label>
+        <div class="color-row" id="colorRow">
+          <div class="color-opt sel" data-c="#4f8ef7" style="background:#4f8ef7" onclick="pickColor(this)"></div>
+          <div class="color-opt" data-c="#34c789" style="background:#34c789" onclick="pickColor(this)"></div>
+          <div class="color-opt" data-c="#f5a623" style="background:#f5a623" onclick="pickColor(this)"></div>
+          <div class="color-opt" data-c="#9b6ef7" style="background:#9b6ef7" onclick="pickColor(this)"></div>
+          <div class="color-opt" data-c="#2ec4b6" style="background:#2ec4b6" onclick="pickColor(this)"></div>
+          <div class="color-opt" data-c="#f05a5a" style="background:#f05a5a" onclick="pickColor(this)"></div>
+          <div class="color-opt" data-c="#f0c040" style="background:#f0c040" onclick="pickColor(this)"></div>
+          <div class="color-opt" data-c="#e87040" style="background:#e87040" onclick="pickColor(this)"></div>
+        </div>
+      </div>
+    </div>
+    <div class="mf">
+      <button class="btn" onclick="closeOv('monthModal')">취소</button>
+      <button class="btn btn-p" id="mSaveBtn" onclick="saveMonth()">추가</button>
+    </div>
+  </div>
+</div>
+
+<div class="shell">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sb-logo">
+      <div class="sb-logo-title">⚙ 작지 의뢰서</div>
+      <div class="sb-logo-sub">진행 현황 대시보드</div>
+    </div>
+    <div class="sb-sec">월별 시트</div>
+    <div class="sb-list" id="sbList"></div>
+    <div class="sb-bottom">
+      <button class="btn" style="width:100%;font-size:.78rem;" onclick="openAddMonth()">+ 월 추가</button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="tb-title" id="tbTitle">작지 의뢰서 대시보드</div>
+      <span class="tb-badge" id="tbBadge"></span>
+      <div class="sw">
+        <span class="sw-ico">🔍</span>
+        <input type="text" id="srch" placeholder="의뢰번호 / 품목 검색..." oninput="renderTable()">
+      </div>
+      <button class="btn btn-p" onclick="openAddItem()">+ 항목 추가</button>
+      <button class="btn" onclick="exportCSV()">CSV</button>
+      <button class="btn" onclick="window.print()">🖨</button>
+    </div>
+
+    <div class="content">
+      <div class="kpi-grid" id="kpiGrid"></div>
+      <div class="proc-grid" id="procGrid"></div>
+      <div class="tw">
+        <div class="tw-head">
+          <div class="tw-ttl" id="twTtl">의뢰 목록</div>
+          <div class="tw-acts">
+            <select id="sortSel" class="btn btn-sm" onchange="renderTable()" style="cursor:pointer;">
+              <option value="idx">등록순</option>
+              <option value="due">납기일순</option>
+              <option value="qty">수량순</option>
+              <option value="status">상태순</option>
+            </select>
+          </div>
+        </div>
+        <div class="frow">
+          <span style="font-size:.68rem;color:var(--text3);margin-right:3px">필터:</span>
+          <span class="fc on" onclick="setF('all',this)">전체</span>
+          <span class="fc" onclick="setF('done',this)">완료</span>
+          <span class="fc" onclick="setF('partial',this)">부분완료</span>
+          <span class="fc" onclick="setF('progress',this)">진행중</span>
+          <span class="fc" onclick="setF('cancel',this)">취소</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th style="width:32px">#</th>
+                <th>의뢰번호</th>
+                <th>품목</th>
+                <th class="c">수량</th>
+                <th class="c">소재</th>
+                <th class="c">압입</th>
+                <th class="c">조립</th>
+                <th class="c">시험</th>
+                <th>납기일</th>
+                <th>비고</th>
+                <th style="width:68px"></th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+        <div id="tempty" class="empty" style="display:none">항목이 없습니다</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── 데이터 ──────────────────────────────
+function ld(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch{return d;}}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch{}}
+
+const DEFAULT_MONTHS=[
+  {id:'m26_5',name:'26.5월',color:'#4f8ef7',rows:[]},
+  {id:'m26_6',name:'26.6월',color:'#34c789',rows:[]},
+  {id:'m26_7',name:'26.7월',color:'#f5a623',rows:[]},
+  {id:'m26_8',name:'26.8월',color:'#9b6ef7',rows:[]},
+  {id:'m26_9',name:'26.9월',color:'#2ec4b6',rows:[]},
+  {id:'m26_10',name:'26.10월',color:'#f05a5a',rows:[]},
+  {id:'m26_11',name:'26.11월',color:'#f0c040',rows:[]},
+  {id:'m26_12',name:'26.12월',color:'#e87040',rows:[]},
+];
+
+// 기존 로컬스토리지에 이전 데이터가 있으면 26년 5월부터로 초기화
+let months = ld('wk2_months', null);
+if(!months){
+  months = DEFAULT_MONTHS;
+  sv('wk2_months', months);
+}
+
+let curId = months[0].id;
+let curFilter = 'all';
+let selColor = '#4f8ef7';
+
+// ── helpers ─────────────────────────────
+function cur(){return months.find(m=>m.id===curId)||months[0];}
+function stCls(v){if(v==='O')return 'st-o';if(v==='X')return 'st-x';if(v&&v!=='')return 'st-p';return 'st-e';}
+function stLbl(v){return (!v||v==='')? '—':v;}
+function rowSt(r){
+  const vs=[r.so,r.ap,r.jo,r.si];
+  if(vs.every(v=>v==='X'))return 'cancel';
+  if(vs.every(v=>v==='O'))return 'done';
+  if(vs.some(v=>v&&v!==''))return 'partial';
+  return 'progress';
+}
+
+function notify(msg,type='success'){
+  const ico={success:'✅',info:'ℹ️',error:'❌',warn:'⚠️'};
+  const w=document.getElementById('nw');
+  const n=document.createElement('div');
+  n.className='notif';
+  n.innerHTML=`<span>${ico[type]||'🔔'}</span><span>${msg}</span>`;
+  w.appendChild(n);
+  setTimeout(()=>{n.classList.add('out');setTimeout(()=>n.remove(),250);},2500);
+}
+
+function closeOv(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open');}));
+
+// ── SIDEBAR ─────────────────────────────
+function renderSB(){
+  const el=document.getElementById('sbList');
+  el.innerHTML=months.map(m=>`
+    <div class="sb-item ${m.id===curId?'active':''}" onclick="selMonth('${m.id}')">
+      <span class="sb-dot" style="background:${m.color}"></span>
+      <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${m.name}</span>
+      <span class="sb-cnt">${m.rows.length}</span>
+      <button class="sb-edit-btn" onclick="event.stopPropagation();openEditMonth('${m.id}')" title="시트 수정">✏️</button>
+      <button class="sb-del-btn" onclick="event.stopPropagation();delMonth('${m.id}')" title="시트 삭제">×</button>
+    </div>`).join('');
+}
+
+function selMonth(id){
+  curId=id;curFilter='all';
+  document.getElementById('srch').value='';
+  document.querySelectorAll('.fc').forEach((c,i)=>c.classList.toggle('on',i===0));
+  renderAll();
+}
+
+// ── KPI ─────────────────────────────────
+function renderKPI(){
+  const m=cur(), rows=m.rows;
+  const tot=rows.length;
+  const done=rows.filter(r=>rowSt(r)==='done').length;
+  const part=rows.filter(r=>rowSt(r)==='partial').length;
+  const prog=rows.filter(r=>rowSt(r)==='progress').length;
+  const cncl=rows.filter(r=>rowSt(r)==='cancel').length;
+  const qty=rows.reduce((a,r)=>a+(+r.qty||0),0);
+  document.getElementById('kpiGrid').innerHTML=`
+    <div class="kpi k-a"><div class="kpi-lbl">전체 의뢰</div><div class="kpi-val" style="color:var(--accent)">${tot}</div><div class="kpi-sub">건</div></div>
+    <div class="kpi k-g"><div class="kpi-lbl">완료</div><div class="kpi-val" style="color:var(--green)">${done}</div><div class="kpi-sub">${tot?Math.round(done/tot*100):0}%</div></div>
+    <div class="kpi k-m"><div class="kpi-lbl">진행중 / 부분</div><div class="kpi-val" style="color:var(--amber)">${prog+part}</div><div class="kpi-sub">건</div></div>
+    <div class="kpi k-r"><div class="kpi-lbl">취소</div><div class="kpi-val" style="color:var(--red)">${cncl}</div><div class="kpi-sub">건</div></div>
+    <div class="kpi k-p"><div class="kpi-lbl">총 수량</div><div class="kpi-val" style="color:var(--purple)">${qty.toLocaleString()}</div><div class="kpi-sub">EA</div></div>`;
+}
+
+// ── PROC ─────────────────────────────────
+function renderProc(){
+  const m=cur(), rows=m.rows, tot=rows.length;
+  const ps=[
+    {k:'so',n:'소재',c:'#4f8ef7'},
+    {k:'ap',n:'압입',c:'#34c789'},
+    {k:'jo',n:'조립',c:'#f5a623'},
+    {k:'si',n:'시험',c:'#9b6ef7'},
+  ];
+  document.getElementById('procGrid').innerHTML=ps.map(p=>{
+    const dn=rows.filter(r=>r[p.k]==='O').length;
+    const cn=rows.filter(r=>r[p.k]==='X').length;
+    const pn=rows.filter(r=>r[p.k]&&r[p.k]!=='O'&&r[p.k]!=='X').length;
+    const en=rows.filter(r=>!r[p.k]).length;
+    const pct=tot?Math.round(dn/tot*100):0;
+    return `<div class="pc">
+      <div class="pc-head"><div class="pc-name" style="color:${p.c}">${p.n}</div><div class="pc-pct" style="color:${p.c}">${pct}%</div></div>
+      <div class="bar-bg"><div class="bar-fg" style="width:${pct}%;background:${p.c}"></div></div>
+      <div class="pc-detail">
+        <div class="pd"><div class="pdd" style="background:var(--green)"></div>완료 ${dn}</div>
+        <div class="pd"><div class="pdd" style="background:var(--amber)"></div>부분 ${pn}</div>
+        <div class="pd"><div class="pdd" style="background:var(--bg4)"></div>미진행 ${en}</div>
+        <div class="pd"><div class="pdd" style="background:var(--red)"></div>취소 ${cn}</div>
+      </div></div>`;
+  }).join('');
+}
+
+// ── TABLE ────────────────────────────────
+function setF(f,el){
+  curFilter=f;
+  document.querySelectorAll('.fc').forEach(c=>c.classList.remove('on'));
+  el.classList.add('on');
+  renderTable();
+}
+
+function renderTable(){
+  const m=cur();
+  const q=(document.getElementById('srch').value||'').toLowerCase();
+  const sort=document.getElementById('sortSel').value;
+
+  let rows=[...m.rows].map((r,i)=>({...r,_i:i})).filter(r=>{
+    if(q&&!r.reqNo.toLowerCase().includes(q)&&!r.item.toLowerCase().includes(q))return false;
+    const st=rowSt(r);
+    return curFilter==='all'||st===curFilter;
+  });
+
+  if(sort==='due')rows.sort((a,b)=>(a.due||'').localeCompare(b.due||''));
+  else if(sort==='qty')rows.sort((a,b)=>(+b.qty||0)-(+a.qty||0));
+  else if(sort==='status'){const ord={done:0,partial:1,progress:2,cancel:3};rows.sort((a,b)=>ord[rowSt(a)]-ord[rowSt(b)]);}
+  else rows.sort((a,b)=>a._i-b._i);
+
+  const tb=document.getElementById('tbody');
+  const te=document.getElementById('tempty');
+  if(!rows.length){tb.innerHTML='';te.style.display='';return;}
+  te.style.display='none';
+
+  tb.innerHTML=rows.map(r=>`
+    <tr class="${rowSt(r)==='cancel'?'cncl':''}">
+      <td><span style="color:var(--text3);font-family:var(--mono);font-size:.7rem">${r._i+1}</span></td>
+      <td><span class="rn">${r.reqNo}</span></td>
+      <td><span class="iname" title="${r.item}">${r.item}</span></td>
+      <td class="qty">${(+r.qty||0).toLocaleString()}</td>
+      <td class="stc"><span class="st ${stCls(r.so)}">${stLbl(r.so)}</span></td>
+      <td class="stc"><span class="st ${stCls(r.ap)}">${stLbl(r.ap)}</span></td>
+      <td class="stc"><span class="st ${stCls(r.jo)}">${stLbl(r.jo)}</span></td>
+      <td class="stc"><span class="st ${stCls(r.si)}">${stLbl(r.si)}</span></td>
+      <td class="due">${r.due||''}</td>
+      <td class="nt" title="${r.note||''}">${r.note||''}</td>
+      <td><div class="ra">
+        <button class="ab" onclick="openEditItem('${m.id}',${r._i})">✏️</button>
+        <button class="ab dl" onclick="delRow('${m.id}',${r._i})">×</button>
+      </div></td>
+    </tr>`).join('');
+
+  document.getElementById('twTtl').textContent=`의뢰 목록 (${rows.length}건)`;
+}
+
+// ── TOPBAR ───────────────────────────────
+function renderTopbar(){
+  const m=cur();
+  document.getElementById('tbTitle').textContent=`작지 의뢰서 — ${m.name}`;
+  const qty=m.rows.reduce((a,r)=>a+(+r.qty||0),0);
+  document.getElementById('tbBadge').textContent=`총 ${qty.toLocaleString()} EA`;
+}
+
+function renderAll(){renderSB();renderKPI();renderProc();renderTable();renderTopbar();}
+
+// ── ITEM MODAL ───────────────────────────
+const PROCS=['So','Ap','Jo','Si'];
+function togCustom(k,v){document.getElementById('s'+k+'Cu').style.display=v==='custom'?'block':'none';}
+
+function clearItemForm(){
+  ['fNo','fQty','fItem','fDue','fNote'].forEach(id=>document.getElementById(id).value='');
+  PROCS.forEach(k=>{document.getElementById('s'+k).value='';document.getElementById('s'+k+'Cu').style.display='none';document.getElementById('s'+k+'Cu').value='';});
+}
+
+function openAddItem(){
+  document.getElementById('iModalTitle').textContent='항목 추가';
+  document.getElementById('iMid').value=curId;
+  document.getElementById('iIdx').value='';
+  clearItemForm();
+  document.getElementById('itemModal').classList.add('open');
+}
+
+function openEditItem(mid,idx){
+  const m=months.find(x=>x.id===mid);if(!m)return;
+  const r=m.rows[idx];if(!r)return;
+  document.getElementById('iModalTitle').textContent='항목 수정';
+  document.getElementById('iMid').value=mid;
+  document.getElementById('iIdx').value=idx;
+  document.getElementById('fNo').value=r.reqNo||'';
+  document.getElementById('fQty').value=r.qty||'';
+  document.getElementById('fItem').value=r.item||'';
+  document.getElementById('fDue').value=r.due||'';
+  document.getElementById('fNote').value=r.note||'';
+  const vmap={So:r.so,Ap:r.ap,Jo:r.jo,Si:r.si};
+  PROCS.forEach(k=>{
+    const v=vmap[k]||'';
+    const sel=document.getElementById('s'+k);
+    const cu=document.getElementById('s'+k+'Cu');
+    if(v===''||v==='O'||v==='X'){sel.value=v;cu.style.display='none';cu.value='';}
+    else{sel.value='custom';cu.style.display='block';cu.value=v;}
+  });
+  document.getElementById('itemModal').classList.add('open');
+}
+
+function getStV(k){
+  const s=document.getElementById('s'+k);
+  return s.value==='custom'?(document.getElementById('s'+k+'Cu').value.trim()||''):s.value;
+}
+
+function saveItem(){
+  const mid=document.getElementById('iMid').value;
+  const idx=document.getElementById('iIdx').value;
+  const m=months.find(x=>x.id===mid);if(!m)return;
+  const reqNo=document.getElementById('fNo').value.trim();
+  const item=document.getElementById('fItem').value.trim();
+  if(!reqNo||!item){notify('의뢰번호와 품목을 입력해주세요','error');return;}
+  const row={reqNo,item,qty:+document.getElementById('fQty').value||0,
+    so:getStV('So'),ap:getStV('Ap'),jo:getStV('Jo'),si:getStV('Si'),
+    due:document.getElementById('fDue').value.trim(),
+    note:document.getElementById('fNote').value.trim()};
+  if(idx===''){m.rows.push(row);notify('항목이 추가되었습니다');}
+  else{m.rows[+idx]=row;notify('항목이 수정되었습니다');}
+  sv('wk2_months',months);
+  closeOv('itemModal');
+  renderAll();
+}
+
+function delRow(mid,idx){
+  if(!confirm('이 항목을 삭제하시겠습니까?'))return;
+  const m=months.find(x=>x.id===mid);if(!m)return;
+  m.rows.splice(idx,1);
+  sv('wk2_months',months);
+  renderAll();
+  notify('삭제되었습니다','info');
+}
+
+// ── MONTH MODAL ──────────────────────────
+function pickColor(el){
+  document.querySelectorAll('.color-opt').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+  selColor=el.dataset.c;
+}
+
+function openAddMonth(){
+  document.getElementById('mModalTitle').textContent='월 시트 추가';
+  document.getElementById('mSaveBtn').textContent='추가';
+  document.getElementById('mEditId').value='';
+  document.getElementById('mName').value='';
+  selColor='#4f8ef7';
+  document.querySelectorAll('.color-opt').forEach(c=>c.classList.toggle('sel',c.dataset.c===selColor));
+  document.getElementById('monthModal').classList.add('open');
+}
+
+function openEditMonth(id){
+  const m=months.find(x=>x.id===id);if(!m)return;
+  document.getElementById('mModalTitle').textContent='월 시트 수정';
+  document.getElementById('mSaveBtn').textContent='저장';
+  document.getElementById('mEditId').value=id;
+  document.getElementById('mName').value=m.name;
+  selColor=m.color;
+  document.querySelectorAll('.color-opt').forEach(c=>c.classList.toggle('sel',c.dataset.c===selColor));
+  document.getElementById('monthModal').classList.add('open');
+}
+
+function saveMonth(){
+  const name=document.getElementById('mName').value.trim();
+  if(!name){notify('시트 이름을 입력해주세요','error');return;}
+  const eid=document.getElementById('mEditId').value;
+  if(eid){
+    // 수정
+    const m=months.find(x=>x.id===eid);
+    if(m){m.name=name;m.color=selColor;}
+    notify(`"${name}" 시트가 수정되었습니다`);
+  } else {
+    // 추가
+    const id='m_'+Date.now();
+    months.push({id,name,color:selColor,rows:[]});
+    notify(`"${name}" 시트가 추가되었습니다`);
+  }
+  sv('wk2_months',months);
+  closeOv('monthModal');
+  renderAll();
+}
+
+function delMonth(id){
+  const m=months.find(x=>x.id===id);if(!m)return;
+  if(!confirm(`"${m.name}" 시트를 삭제하시겠습니까?\n(포함된 데이터가 모두 삭제됩니다)`))return;
+  months=months.filter(x=>x.id!==id);
+  if(curId===id)curId=months[0]?.id||'';
+  sv('wk2_months',months);
+  renderAll();
+  notify('시트가 삭제되었습니다','info');
+}
+
+// ── CSV ──────────────────────────────────
+function exportCSV(){
+  const m=cur();
+  const h=['의뢰번호','품목','수량','소재','압입','조립','시험','납기일','비고'];
+  const rows=m.rows.map(r=>[r.reqNo,r.item,r.qty,r.so,r.ap,r.jo,r.si,r.due,r.note]
+    .map(v=>`"${String(v||'').replace(/"/g,'""')}"`).join(','));
+  const csv='\uFEFF'+[h.join(','),...rows].join('\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=`작지의뢰서_${m.name}_${new Date().toISOString().slice(0,10)}.csv`;a.click();
+  notify('CSV로 내보냈습니다');
+}
+
+// ── INIT ────────────────────────────────
+renderAll();
+</script>
+</body>
+</html>
